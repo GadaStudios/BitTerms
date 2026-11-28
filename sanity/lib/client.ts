@@ -2,20 +2,16 @@ import { createClient } from "next-sanity";
 
 import { apiVersion, dataset, projectId } from "../env";
 
-// Read-only client (for fetching data)
+/**
+ * Read-only Sanity client.
+ *
+ * This client is safe to import from build-time code (server components,
+ * metadata, sitemap generation). It never carries an auth token.
+ */
 export const client = createClient({
   projectId,
   dataset,
   apiVersion,
-  useCdn: false, // Set to false if statically generating pages, using ISR or tag-based revalidation
+  useCdn: false, // always read fresh content at build time
   perspective: "published",
-});
-
-// Write client (for mutations - used in webhooks/server actions)
-export const writeClient = createClient({
-  projectId,
-  dataset,
-  apiVersion,
-  useCdn: false,
-  token: process.env.SANITY_WRITE_TOKEN,
 });

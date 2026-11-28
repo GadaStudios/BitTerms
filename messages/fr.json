@@ -4,6 +4,27 @@
     "suggest": "Suggérer",
     "contribute": "Comment contribuer"
   },
+  "common": {
+    "play_audio": "Lire l’audio",
+    "clear_search": "Effacer la recherche",
+    "term_illustration": "Illustration de {term}",
+    "logo_alt": "BitTerms",
+    "email": "E-mail",
+    "github": "GitHub",
+    "x": "X",
+    "linkedin": "LinkedIn"
+  },
+  "language_switcher": {
+    "switch": "Changer de langue",
+    "search": "Rechercher une langue...",
+    "empty": "Aucune langue trouvée."
+  },
+  "file_upload": {
+    "content_holder": "Zone de téléchargement de fichiers",
+    "file_too_large": "Le fichier est trop volumineux. Taille maximale : {size} Mo",
+    "upload_error": "Impossible d’ajouter ce fichier. Réessayez.",
+    "remove_item": "Supprimer le fichier {index}"
+  },
   "hero": {
     "title_part1": "BITCOIN",
     "title_part2": "TERMES",
@@ -25,6 +46,8 @@
     "see_technical": "Voir la définition technique",
     "see_less": "Voir moins",
     "search_result": "Résultat de recherche",
+    "load_more_error": "Impossible de charger plus de termes.",
+    "retry": "Réessayer",
     "abc_filters": {
       "all": "tous",
       "symbol": "#"
@@ -170,12 +193,22 @@
         "definition_max": "La définition simplifiée doit comporter au plus 300 caractères",
         "technical_min": "La définition technique doit comporter au moins 2 caractères",
         "technical_max": "La définition technique doit comporter au plus 1000 caractères"
+      },
+      "errors": {
+        "invalid_input": "Vérifiez les champs et réessayez.",
+        "file_too_large": "L’image dépasse la taille maximale de 4 Mo.",
+        "invalid_file_type": "Seules les images sont acceptées (JPEG, PNG, SVG).",
+        "upload_failed": "L’illustration n’a pas pu être téléchargée. Réessayez.",
+        "duplicate": "Ce terme existe déjà.",
+        "rate_limited": "Trop d’envois. Patientez un instant et réessayez.",
+        "submit_failed": "Impossible d’envoyer votre suggestion. Réessayez."
       }
     }
   },
   "not_found": {
     "title": "Page non trouvée",
-    "back_to_home": "Retour à la page d’accueil"
+    "back_to_home": "Retour à la page d’accueil",
+    "image_alt": "Illustration de page introuvable"
   },
   "metadata": {
     "title": "BitTerms",

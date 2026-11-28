@@ -1,50 +1,28 @@
 import { defineQuery } from "next-sanity";
 
-export const QUERY_TERMS = () => defineQuery(`
-*[_type == "term" && approved == true && (language == $lang || (!defined(language) && $lang == "en"))]{
-  _id,
-  name,
-  "slug": slug.current,
-  definition,
-  technicalDefinition,
-  author,
-  "illustration": illustration.asset->url,
-  "audio": audio.asset->url
-} | order(name asc)`);
+/**
+ * Shared filters. Content is only public when approved and either localized
+ * for the requested language or untagged English content.
+ */
+const PUBLIC_TERM_FILTER = `_type == "term" && approved == true && (language == $lang || (!defined(language) && $lang == "en"))`;
 
-export const QUERY_TERMS_PAGED = () => defineQuery(`
-*[
-  _type == "term" &&
-  approved == true &&
-  (language == $lang || (!defined(language) && $lang == "en")) &&
-  (
-    !defined($term) ||
-    $term == "" ||
-    slug.current == $term ||
-    lower(name) match ("*" + $term + "*")
-  ) &&
-  (
-    !defined($letter) ||
-    $letter == "" ||
-    $letter == "all" ||
-    $letter == "#" ||
-    string::startsWith(upper(name), upper($letter))
-  )
-]
-| order(name asc)[$offset...$end]{
+const TERM_LIST_FIELDS = `
   _id,
   name,
   "slug": slug.current,
   definition,
   technicalDefinition,
-  author,
   "illustration": illustration.asset->url,
   "audio": audio.asset->url,
   "searchPopularity": coalesce(searchPopularity, 0)
-}`);
+`;
 
-export const QUERY_TOP_TERMS = () => defineQuery(`
-  *[_type == "term" && approved == true && (language == $lang || (!defined(language) && $lang == "en"))]
+export const QUERY_TERMS = defineQuery(`
+  *[${PUBLIC_TERM_FILTER}] | order(name asc) {${TERM_LIST_FIELDS}}
+`);
+
+export const QUERY_TOP_TERMS = defineQuery(`
+  *[${PUBLIC_TERM_FILTER}]
     | order(coalesce(searchPopularity, 0) desc, name asc)[0...$limit]{
       _id,
       name,
@@ -53,12 +31,27 @@ export const QUERY_TOP_TERMS = () => defineQuery(`
     }
 `);
 
-export const QUERY_RECENT_ADDED = () => defineQuery(`
-  *[_type == "term" && approved == true && (language == $lang || (!defined(language) && $lang == "en"))]
+export const QUERY_RECENT_TERMS = defineQuery(`
+  *[${PUBLIC_TERM_FILTER}]
     | order(_createdAt desc)[0...$limit]{
       _id,
       name,
-      "slug": slug.current,
-      "illustration": illustration.asset->url
+      "slug": slug.current
     }
 `);
+
+export const QUERY_LATEST_TERM_UPDATE = defineQuery(`
+  *[_type == "term"] | order(_updatedAt desc)[0]._updatedAt
+`);
+
+/** Used by /api/search to resolve both counters in a single round trip. */
+export const QUERY_SEARCH_TARGETS = defineQuery(`{
+  "searchTerm": *[
+    _type == "searchTerm" &&
+    (lower(term) == $term || (defined(slug) && slug == $slug))
+  ][0]{ _id },
+  "term": *[
+    _type == "term" &&
+    (lower(name) == $term || (defined(slug.current) && slug.current == $slug))
+  ][0]{ _id }
+}`);

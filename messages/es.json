@@ -4,6 +4,27 @@
     "suggest": "Sugerir",
     "contribute": "Cómo contribuir"
   },
+  "common": {
+    "play_audio": "Reproducir audio",
+    "clear_search": "Borrar búsqueda",
+    "term_illustration": "Ilustración de {term}",
+    "logo_alt": "BitTerms",
+    "email": "Correo",
+    "github": "GitHub",
+    "x": "X",
+    "linkedin": "LinkedIn"
+  },
+  "language_switcher": {
+    "switch": "Cambiar idioma",
+    "search": "Buscar idioma...",
+    "empty": "No se encontró ningún idioma."
+  },
+  "file_upload": {
+    "content_holder": "Área de carga de archivos",
+    "file_too_large": "El archivo es demasiado grande. Tamaño máximo: {size} MB",
+    "upload_error": "No se pudo añadir el archivo. Inténtalo de nuevo.",
+    "remove_item": "Eliminar archivo {index}"
+  },
   "hero": {
     "title_part1": "BITCOIN",
     "title_part2": "TÉRMINOS",
@@ -172,12 +193,22 @@
         "definition_max": "La definición simplificada debe tener como máximo 300 caracteres",
         "technical_min": "La definición técnica debe tener al menos 2 caracteres",
         "technical_max": "La definición técnica debe tener como máximo 1000 caracteres"
+      },
+      "errors": {
+        "invalid_input": "Revisa los campos e inténtalo de nuevo.",
+        "file_too_large": "La imagen supera el tamaño máximo de 4 MB.",
+        "invalid_file_type": "Solo se admiten imágenes (JPEG, PNG, SVG).",
+        "upload_failed": "No se pudo subir la ilustración. Inténtalo de nuevo.",
+        "duplicate": "Este término ya existe.",
+        "rate_limited": "Demasiados envíos. Espera un momento e inténtalo de nuevo.",
+        "submit_failed": "No se pudo enviar la sugerencia. Inténtalo de nuevo."
       }
     }
   },
   "not_found": {
     "title": "Página no encontrada",
-    "back_to_home": "Volver a la página de inicio"
+    "back_to_home": "Volver a la página de inicio",
+    "image_alt": "Ilustración de página no encontrada"
   },
   "metadata": {
     "title": "BitTerms",

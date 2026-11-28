@@ -21,6 +21,7 @@ import {
 import { MdRadioButtonChecked } from "react-icons/md";
 import { getFlag } from "@/lib/language";
 import { i18n, languageNames, Locale } from "@/i18n/config";
+import { useTranslations } from "next-intl";
 
 export const LanguageSwitcher = ({
   lang,
@@ -31,11 +32,17 @@ export const LanguageSwitcher = ({
   variant?: "outline" | "outline2" | "default" | "secondary";
   className?: string;
 }) => {
+  const t = useTranslations("language_switcher");
   const pathname = usePathname();
   const router = useRouter();
 
   const handleLocaleChange = (newLocale: Locale) => {
-    router.replace(pathname, { locale: newLocale });
+    // Keep the current query string (for example an active ?term= filter).
+    const query = Object.fromEntries(
+      new URLSearchParams(window.location.search).entries(),
+    );
+
+    router.replace({ pathname, query }, { locale: newLocale });
   };
 
   return (
@@ -47,7 +54,7 @@ export const LanguageSwitcher = ({
           className={cn("size-8! px-0", className)}
         >
           <LuLanguages className="h-5 w-5" />
-          <span className="sr-only">Switch language</span>
+          <span className="sr-only">{t("switch")}</span>
         </Button>
       </DropdownMenuTrigger>
 
@@ -57,11 +64,11 @@ export const LanguageSwitcher = ({
       >
         <Command>
           {/* 🔍 Search input */}
-          <CommandInput placeholder="Search language..." />
+          <CommandInput placeholder={t("search")} />
 
           {/* 📜 Scrollable list */}
           <CommandList className="max-h-64 overflow-y-auto">
-            <CommandEmpty>No language found.</CommandEmpty>
+            <CommandEmpty>{t("empty")}</CommandEmpty>
 
             <CommandGroup>
               {i18n.locales.map((locale) => {

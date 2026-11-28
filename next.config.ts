@@ -3,10 +3,13 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin();
 
+const STATIC_ASSET_CACHE = "public, max-age=604800, stale-while-revalidate=86400";
+
 const nextConfig: NextConfig = {
   typedRoutes: true,
   experimental: {
     typedEnv: true,
+    globalNotFound: true,
   },
   compress: true,
   poweredByHeader: false,
@@ -21,7 +24,6 @@ const nextConfig: NextConfig = {
       },
     ],
     formats: ["image/webp", "image/avif"],
-    qualities: [100],
     minimumCacheTTL: 31536000, // 1 year for static images
   },
   headers: async () => {
@@ -46,6 +48,22 @@ const nextConfig: NextConfig = {
             value: "strict-origin-when-cross-origin",
           },
         ],
+      },
+      {
+        source: "/audios/:path*",
+        headers: [{ key: "Cache-Control", value: STATIC_ASSET_CACHE }],
+      },
+      {
+        source: "/illustrations/:path*",
+        headers: [{ key: "Cache-Control", value: STATIC_ASSET_CACHE }],
+      },
+      {
+        source: "/svg/:path*",
+        headers: [{ key: "Cache-Control", value: STATIC_ASSET_CACHE }],
+      },
+      {
+        source: "/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: STATIC_ASSET_CACHE }],
       },
     ];
   },

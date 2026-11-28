@@ -12,6 +12,7 @@ import Wrapper from "@/components/wrapper";
 
 export const Footer = () => {
   const t = useTranslations("navigation");
+  const tCommon = useTranslations("common");
   const locale = useLocale() as Locale;
   const pathname = usePathname();
 
@@ -55,15 +56,16 @@ export const Footer = () => {
               <div className="flex flex-wrap items-center gap-3 sm:gap-2">
                 {FOOTER_SOCIALS.map((social) => {
                   const Comp = social.href ? "a" : "span";
+                  const label = tCommon(social.labelKey);
 
                   return (
                     <Comp
-                      key={social.name}
+                      key={social.labelKey}
                       target="_blank"
                       href={social.href}
                       rel={social.href ? "noopener noreferrer" : undefined}
-                      aria-label={social.name}
-                      title={social.name}
+                      aria-label={label}
+                      title={label}
                       className={buttonVariants({ variant: "outline2" })}
                     >
                       <social.icon className="size-5" />
@@ -82,11 +84,9 @@ export const Footer = () => {
 
           <Image
             src="/svg/logo.svg"
-            alt="logo"
+            alt={tCommon("logo_alt")}
             width={1010}
             height={310}
-            priority
-            quality={100}
             className="-mb-14 object-contain select-none sm:-mb-24 md:-mb-32 lg:-mb-36"
           />
         </div>

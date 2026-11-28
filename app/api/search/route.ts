@@ -1,60 +1,84 @@
 import { NextResponse } from "next/server";
-import { client, writeClient } from "@/sanity/lib/client";
+import { after } from "next/server";
 
-export async function POST(req: Request) {
-  try {
-    const { term, slug } = await req.json();
-    if (!term) {
-      return NextResponse.json({ error: "Missing term" }, { status: 400 });
-    }
+import { client } from "@/sanity/lib/client";
+import { writeClient } from "@/sanity/lib/write-client";
+import { rateLimit } from "@/lib/rate-limit";
+import { searchEventSchema } from "@/lib/validators";
+import { QUERY_SEARCH_TARGETS } from "@/sanity/lib/queries";
 
-    // Normalize search
-    const normalized = term.trim().toLowerCase();
+/** Best-effort IP extraction. */function clientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return request.headers.get("x-real-ip") ?? "unknown";
+}
 
-    // Try to find existing searchTerm doc
-    const existing = await client.fetch(
-      `*[_type == "searchTerm" && (lower(term) == $term || (defined(slug) && slug == $slug))][0]{_id, searchCount}`,
-      { term: normalized, slug: slug || "" },
+export async function POST(request: Request) {
+  const ip = clientIp(request);
+  const limit = rateLimit(ip);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "rate_limited", retryAfterMs: limit.retryAfterMs },
+      { status: 429 },
     );
+  }
 
-    if (existing) {
-      // Increment count using writeClient
-      await writeClient
-        .patch(existing._id)
-        .inc({ searchCount: 1 })
-        .set({ lastSearched: new Date().toISOString() })
-        .commit();
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid_json" }, { status: 400 });
+  }
+
+  const parsed = searchEventSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  const { term, slug } = parsed.data;
+  if (!term) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  // Single read resolving both counters we may touch.
+  const targets = await client.fetch(QUERY_SEARCH_TARGETS, {
+    term,
+    slug: slug || null,
+  });
+
+  const now = new Date().toISOString();
+
+  // Fire-and-forget write so the response returns immediately.
+  after(() => {
+    const trx = writeClient.transaction();
+
+    if (targets.searchTerm?._id) {
+      trx.patch(targets.searchTerm._id, {
+        inc: { searchCount: 1 },
+        set: { lastSearched: now },
+      });
     } else {
-      // Create new doc using writeClient
-      await writeClient.create({
+      trx.createIfNotExists({
+        _id: `searchTerm-${slug}`,
         _type: "searchTerm",
-        term: normalized,
-        slug: slug,
+        term,
+        slug: slug || undefined,
         searchCount: 1,
-        lastSearched: new Date().toISOString(),
+        lastSearched: now,
       });
     }
 
-    // Additionally, increment searchPopularity on the matching term document using writeClient
-    const termDoc = await client.fetch(
-      `*[_type == "term" && (lower(name) == $term || (defined(slug.current) && slug.current == $slug))][0]{ _id }`,
-      { term: normalized, slug: slug || "" },
-    );
-
-    if (termDoc?._id) {
-      await writeClient
-        .patch(termDoc._id)
-        .setIfMissing({ searchPopularity: 0 })
-        .inc({ searchPopularity: 1 })
-        .commit();
+    if (targets.term?._id) {
+      trx.patch(targets.term._id, {
+        setIfMissing: { searchPopularity: 0 },
+        inc: { searchPopularity: 1 },
+      });
     }
 
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json(
-      { error: "Failed to record search" },
-      { status: 500 },
-    );
-  }
+    void trx.commit().catch(() => {
+      // Analytics are best-effort; never surface failures to the UI.
+    });
+  });
+
+  return NextResponse.json({ success: true });
 }
