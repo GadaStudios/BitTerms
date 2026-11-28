@@ -1,12 +1,12 @@
 "use client";
 
-import React from "react";
-import { motion, useAnimation } from "motion/react";
+import { m } from "motion/react";
 import { usePathname, Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { useLocale } from "next-intl";
 
 import { cn } from "@/lib/utils";
+import { useScrollThreshold } from "@/lib/use-scroll-threshold";
 import { Locale } from "@/i18n/config";
 import Wrapper from "./wrapper";
 import { Separator } from "./ui/separator";
@@ -16,32 +16,14 @@ export const Header = () => {
   const t = useTranslations("navigation");
   const locale = useLocale() as Locale;
   const pathname = usePathname();
-  const controls = useAnimation();
-  const [mounted, setMounted] = React.useState(false);
+  const pastThreshold = useScrollThreshold(100);
 
   const disabled = pathname !== "/" && pathname !== "";
-
-  React.useEffect(() => {
-    setMounted(true);
-    if (disabled) return;
-
-    const onScroll = () => {
-      const y = window.scrollY;
-
-      if (y > 100) {
-        controls.start({ y: -80, opacity: 0 });
-      } else {
-        controls.start({ y: 0, opacity: 1 });
-      }
-    };
-
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [controls, disabled]);
+  const hidden = !disabled && pastThreshold;
 
   return (
-    <motion.header
-      animate={mounted && !disabled ? controls : undefined}
+    <m.header
+      animate={{ y: hidden ? -80 : 0, opacity: hidden ? 0 : 1 }}
       initial={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.25 }}
       className="fixed top-6 left-0 z-50 w-full"
@@ -124,6 +106,6 @@ export const Header = () => {
           <LanguageSwitcher lang={locale} />
         </nav>
       </Wrapper>
-    </motion.header>
+    </m.header>
   );
 };

@@ -6,6 +6,25 @@ import { AiOutlineAudioMuted } from "react-icons/ai";
 import type { StructureResolver } from "sanity/structure";
 
 // https://www.sanity.io/docs/structure-builder-cheat-sheet
+
+const TERM_LIST_FILTERS = {
+  approved: "approved == true",
+  missingIllustration: '!defined(illustration) || illustration == ""',
+  awaitingApproval: "approved == false",
+  missingAudio: '!defined(audio) || audio == ""',
+} as const;
+
+const termList = (
+  S: NonNullable<Parameters<StructureResolver>[0]>,
+  title: string,
+  filter: string,
+) =>
+  S.documentTypeList("term").title(title).filter(filter);
+
+/**
+ * Studio structure. The item ids/titles must stay identical because notification
+ * emails link to /studio/structure/terminology;awaitingApproval.
+ */
 export const structure: StructureResolver = (S) =>
   S.list()
     .title("Terms CMS")
@@ -25,11 +44,7 @@ export const structure: StructureResolver = (S) =>
               S.listItem()
                 .title("Approved Entries")
                 .icon(PiChecks)
-                .child(
-                  S.documentTypeList("term")
-                    .title("Approved Entries")
-                    .filter("approved == true"),
-                ),
+                .child(termList(S, "Approved Entries", TERM_LIST_FILTERS.approved)),
 
               S.divider(),
 
@@ -37,26 +52,16 @@ export const structure: StructureResolver = (S) =>
                 .title("Missing Illustration")
                 .icon(CiImageOff)
                 .child(
-                  S.documentTypeList("term")
-                    .title("Missing Illustration")
-                    .filter('!defined(illustration) || illustration == ""'),
+                  termList(S, "Missing Illustration", TERM_LIST_FILTERS.missingIllustration),
                 ),
               S.listItem()
                 .title("Awaiting Approval")
                 .icon(MdBlock)
-                .child(
-                  S.documentTypeList("term")
-                    .title("Awaiting Approval")
-                    .filter("approved == false"),
-                ),
+                .child(termList(S, "Awaiting Approval", TERM_LIST_FILTERS.awaitingApproval)),
               S.listItem()
                 .title("Missing Audio")
                 .icon(AiOutlineAudioMuted)
-                .child(
-                  S.documentTypeList("term")
-                    .title("Missing Audio")
-                    .filter('!defined(audio) || audio == ""'),
-                ),
+                .child(termList(S, "Missing Audio", TERM_LIST_FILTERS.missingAudio)),
             ]),
         ),
     ]);

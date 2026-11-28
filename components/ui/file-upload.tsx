@@ -21,6 +21,7 @@ import {
 } from "react-dropzone";
 import { toast } from "sonner";
 import { GrTrash } from "react-icons/gr";
+import { useTranslations } from "next-intl";
 
 type DirectionOptions = "rtl" | "ltr" | undefined;
 
@@ -71,6 +72,7 @@ export const FileUploader = forwardRef<
     },
     ref,
   ) => {
+    const t = useTranslations("file_upload");
     const [isFileTooBig, setIsFileTooBig] = useState(false);
     const [isLOF, setIsLOF] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
@@ -156,7 +158,7 @@ export const FileUploader = forwardRef<
         const files = acceptedFiles;
 
         if (!files) {
-          toast.error("file error , probably too big");
+          toast.error(t("upload_error"));
           return;
         }
 
@@ -178,18 +180,18 @@ export const FileUploader = forwardRef<
           for (let i = 0; i < rejectedFiles.length; i++) {
             if (rejectedFiles[i].errors[0]?.code === "file-too-large") {
               toast.error(
-                `File is too large. Max size is ${maxSize / 1024 / 1024}MB`,
+                t("file_too_large", { size: maxSize / 1024 / 1024 }),
               );
               break;
             }
             if (rejectedFiles[i].errors[0]?.message) {
-              toast.error(rejectedFiles[i].errors[0].message);
+              toast.error(t("upload_error"));
               break;
             }
           }
         }
       },
-      [maxFiles, maxSize, onValueChange, reSelectAll, value],
+      [maxFiles, maxSize, onValueChange, reSelectAll, t, value],
     );
 
     useEffect(() => {
@@ -252,6 +254,7 @@ export const FileUploaderContent = forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ children, className, ...props }, ref) => {
+  const t = useTranslations("file_upload");
   const { orientation } = useFileUpload();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -259,7 +262,7 @@ export const FileUploaderContent = forwardRef<
     <div
       className={cn("w-full px-1")}
       ref={containerRef}
-      aria-description="content file holder"
+      aria-description={t("content_holder")}
     >
       <div
         {...props}
@@ -282,6 +285,7 @@ export const FileUploaderItem = forwardRef<
   HTMLDivElement,
   { index: number } & React.HTMLAttributes<HTMLDivElement>
 >(({ className, index, children, ...props }, ref) => {
+  const t = useTranslations("file_upload");
   const { removeFileFromSet, activeIndex, direction } = useFileUpload();
   const isSelected = index === activeIndex;
   return (
@@ -305,7 +309,7 @@ export const FileUploaderItem = forwardRef<
         )}
         onClick={() => removeFileFromSet(index)}
       >
-        <span className="sr-only">remove item {index}</span>
+        <span className="sr-only">{t("remove_item", { index: index + 1 })}</span>
         <GrTrash className="hover:stroke-destructive size-5 duration-200 ease-in-out" />
       </button>
     </div>

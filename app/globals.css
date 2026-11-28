@@ -109,4 +109,11 @@
   .lenis.lenis-smooth iframe {
     @apply pointer-events-none;
   }
+
+  /* Render list rows off-screen until they near the viewport. Keep the
+   * intrinsic size so the scroll position never jumps when rows appear. */
+  .term-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 180px;
+  }
 }

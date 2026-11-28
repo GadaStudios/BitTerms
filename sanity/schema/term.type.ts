@@ -1,6 +1,29 @@
 import { MdOutlineBrandingWatermark } from "react-icons/md";
 import { defineField, defineType } from "sanity";
 
+/** Ensures a slug is unique within a language (drafts excluded). */
+function slugIsUniqueInLanguage(
+  value: string,
+  context: {
+    document?: { _id?: string; language?: string };
+    getClient: (opts: { apiVersion: string }) => {
+      fetch: (query: string, params: Record<string, unknown>) => Promise<unknown>;
+    };
+  },
+) {
+  const doc = context as { _id?: string; language?: string } | undefined;
+  const language = doc?.language ?? "en";
+  const currentId = doc?._id;
+  const id = currentId?.replace(/^drafts\./, "");
+  const draft = id ? `drafts.${id}` : "";
+  const published = id ?? "";
+  const query = `count(*[_type == "term" && slug.current == $slug && language == $language && !(_id in [$draft, $published])]) == 0`;
+
+  return context
+    .getClient({ apiVersion: "2025-02-19" })
+    .fetch(query, { slug: value, language, draft, published }) as Promise<boolean>;
+}
+
 export const termsType = defineType({
   name: "term",
   title: "Term",
@@ -24,25 +47,7 @@ export const termsType = defineType({
       options: {
         source: "name",
         maxLength: 96,
-        isUnique: async (value, context) => {
-          const doc = context.document as
-            | { _id?: string; language?: string }
-            | undefined;
-          const language = doc?.language ?? "en";
-          const currentId = doc?._id;
-          const id = currentId?.replace(/^drafts\./, "");
-          const draft = id ? `drafts.${id}` : "";
-          const published = id ?? "";
-          const query = `count(*[_type == "term" && slug.current == $slug && language == $language && !(_id in [$draft, $published])]) == 0`;
-          return await context
-            .getClient({ apiVersion: "2025-02-19" })
-            .fetch(query, {
-              slug: value,
-              language,
-              draft,
-              published,
-            });
-        },
+        isUnique: slugIsUniqueInLanguage,
       },
       validation: (Rule) => Rule.required(),
     }),

@@ -1,33 +1,20 @@
 "use client";
 
-import React from "react";
 import { IoArrowUpOutline } from "react-icons/io5";
-import { motion, AnimatePresence } from "motion/react";
+import { m, AnimatePresence } from "motion/react";
 
+import { useScrollThreshold } from "@/lib/use-scroll-threshold";
 import { Button } from "@/components/ui/button";
 
 export const ScrollToTop = () => {
-  const [visible, setVisible] = React.useState(false);
-
-  React.useEffect(() => {
-    const toggleVisibility = () => {
-      if (window.scrollY > 400) {
-        setVisible(true);
-      } else {
-        setVisible(false);
-      }
-    };
-
-    window.addEventListener("scroll", toggleVisibility);
-    return () => window.removeEventListener("scroll", toggleVisibility);
-  }, []);
+  const visible = useScrollThreshold(400);
 
   const backToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   return (
     <AnimatePresence>
       {visible && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0.5, y: 100, scale: 0 }}
           animate={{
             y: 0,
@@ -50,7 +37,7 @@ export const ScrollToTop = () => {
           >
             <IoArrowUpOutline className="size-5 md:size-6" />
           </Button>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

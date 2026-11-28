@@ -1,6 +1,18 @@
-import * as Flags from "country-flag-icons/react/3x2";
+import { DE, ES, FR, TZ, US } from "country-flag-icons/react/3x2";
+import type { ElementType } from "react";
 
-const fallbackMap: Record<string, keyof typeof Flags> = {
+type FlagComponent = ElementType;
+
+/** Only the flags we actually ship, so the bundle stays small. */
+const FLAGS: Record<string, FlagComponent> = {
+  US,
+  ES,
+  FR,
+  DE,
+  TZ,
+} as Record<string, FlagComponent>;
+
+const fallbackMap: Record<string, string> = {
   en: "US",
   es: "ES",
   fr: "FR",
@@ -8,15 +20,11 @@ const fallbackMap: Record<string, keyof typeof Flags> = {
   sw: "TZ",
 };
 
-export const getFlag = (locale: string) => {
+export const getFlag = (locale: string): FlagComponent | null => {
   const parts = locale.split("-");
   const countryCode = parts[1]?.toUpperCase() || fallbackMap[locale];
 
-  if (countryCode && countryCode in Flags) {
-    return Flags[countryCode as keyof typeof Flags];
-  }
-
-  return null;
+  return countryCode ? (FLAGS[countryCode] ?? null) : null;
 };
 
 export const getLanguageName = (locale: string, displayLocale = "en") => {
