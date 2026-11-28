@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { slugify } from "@/lib/utils";
-import { rateLimit } from "@/lib/rate-limit";
-import {
-  suggestSubmissionSchema,
-  SUGGEST_ERROR_CODES,
-} from "@/lib/validators";
 import { sendTermSubmissionEmail } from "@/lib/email/term-submission";
-import { writeClient } from "@/sanity/lib/write-client";
+import { rateLimit } from "@/lib/rate-limit";
+import { slugify } from "@/lib/utils";
+import {
+  SUGGEST_ERROR_CODES,
+  suggestSubmissionSchema,
+} from "@/lib/validators";
 import { client } from "@/sanity/lib/client";
+import { writeClient } from "@/sanity/lib/write-client";
 
 const MAX_UPLOAD_SIZE = 4 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/svg+xml"];
+const ALLOWED_IMAGE_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/svg+xml",
+];
 
 function clientIp(request: NextRequest): string {
   const forwarded = request.headers.get("x-forwarded-for");
@@ -19,7 +24,10 @@ function clientIp(request: NextRequest): string {
   return request.headers.get("x-real-ip") ?? "unknown";
 }
 
-function errorResponse(code: (typeof SUGGEST_ERROR_CODES)[number], status = 400) {
+function errorResponse(
+  code: (typeof SUGGEST_ERROR_CODES)[number],
+  status = 400,
+) {
   return NextResponse.json({ success: false, code }, { status });
 }
 
@@ -39,7 +47,8 @@ export async function POST(request: NextRequest) {
 
   const name = (formData.get("name") as string) || "";
   const definition = (formData.get("definition") as string) || "";
-  const technicalDefinition = (formData.get("technicalDefinition") as string) || "";
+  const technicalDefinition =
+    (formData.get("technicalDefinition") as string) || "";
   const author = (formData.get("author") as string) || "";
   const language = (formData.get("language") as string) || "en";
   const website = (formData.get("website") as string) || "";
@@ -67,7 +76,9 @@ export async function POST(request: NextRequest) {
   const slug = slugify(submission.name);
 
   // Illustration upload (bounded by Vercel's ~4.5MB body limit; be stricter).
-  let illustrationRef: { _type: "image"; asset: { _type: "reference"; _ref: string } } | undefined;
+  let illustrationRef:
+    | { _type: "image"; asset: { _type: "reference"; _ref: string } }
+    | undefined;
   if (illustration) {
     if (!ALLOWED_IMAGE_TYPES.includes(illustration.type)) {
       return errorResponse("invalid_file_type");
@@ -119,8 +130,8 @@ export async function POST(request: NextRequest) {
   }
 
   // Send email notification (non-fatal).
-  const resend = new Resend(process.env.RESEND_API_KEY);
   if (process.env.RESEND_API_KEY) {
+    const resend = new Resend(process.env.RESEND_API_KEY);
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://bitterms.com";
     await sendTermSubmissionEmail(resend, {
       name: submission.name,
@@ -128,12 +139,14 @@ export async function POST(request: NextRequest) {
       technicalDefinition: submission.technicalDefinition,
       author: submission.author ?? "",
       language: submission.language,
-      studioUrl: `${siteUrl}/studio/structure/terminology;awaitingApproval`,
+      studioUrl: `${siteUrl}/studio/structure/terminology;awaitingApproval;${result._id}`,
       illustration: Boolean(illustrationRef),
-      receivedAt: new Date().toLocaleString("en-US") + " (UTC" + -new Date().getTimezoneOffset() / 60 + ")",
-    }).catch(() => {
-      // Email is best-effort; the submission is already recorded.
+      receivedAt: `${new Date().toLocaleString("en-US")} (UTC${-new Date().getTimezoneOffset() / 60})`,
+    }).catch((error) => {
+      console.error("Error sending email:", error);
     });
+  } else {
+    console.warn("RESEND_API_KEY is not set. Skipping email notification.");
   }
 
   return NextResponse.json({
